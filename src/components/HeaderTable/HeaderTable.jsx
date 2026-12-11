@@ -3,19 +3,11 @@ import React, { useCallback } from 'react';
 
 function HeaderTable({ theadData, editCell }) {
 
-    const handleChange = useCallback((id) => (e) => {
-        const validateSurname = (e, id) => {
-            if (id === 3) {
-                const currentValue = e.target.value;
-
-                if (/[^А-Яа-яЁё.: ]/.test(currentValue)) {
-                    e.target.value = currentValue.replace(/[^А-Яа-яЁё.: ]/g, '');
-                };
-            }
-        };
-
-        validateSurname(e, id);
-        editCell(id, e.target.value, true);
+    const handleChange = useCallback((id, currentValue) => (e) => {
+        const value = id === 3
+            ? e.target.value.replace(/[^А-Яа-яЁё.: -]/g, '')
+            : e.target.value;
+        if (value !== currentValue) editCell(id, value, true);
     }, [editCell]);
 
     return (
@@ -30,9 +22,10 @@ function HeaderTable({ theadData, editCell }) {
                     >
                         <input
                             type="text"
+                            aria-label={`Заголовок ${id}`}
                             className={s.headerInput}
                             value={value}
-                            onChange={handleChange(id)}
+                            onChange={handleChange(id, value)}
                         />
                     </th>
                 ))}

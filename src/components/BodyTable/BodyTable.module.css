@@ -32,3 +32,18 @@
 tr td textarea {
     text-align: left !important;
 }
+
+.percentField {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+}
+.percentField input {
+    min-width: 0;
+}
+.bodyInput:focus-visible,
+.bodyTextarea:focus-visible {
+    outline: 2px solid #ffae12;
+    outline-offset: 3px;
+}

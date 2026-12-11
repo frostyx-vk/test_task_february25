@@ -13,7 +13,8 @@
   }
   
   .barProgress {
-    width: 681px;
+    width: 100%;
+    max-width: 681px;
     height: 26px;
     border-radius: 34px;
     appearance: none;

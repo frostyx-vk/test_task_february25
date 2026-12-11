@@ -1,86 +1,56 @@
-import s from './EditingTable.module.css'
-import HeaderTable from '../HeaderTable/HeaderTable'
-import BodyTable from '../BodyTable/BodyTable'
-import ProgressBar from './../ProgressBar/ProgressBar'
-import { initialTableData } from '../../store/initialTableData'
-
-import React, { useState, useCallback, useEffect } from 'react';
+import s from './EditingTable.module.css';
+import HeaderTable from '../HeaderTable/HeaderTable';
+import BodyTable from '../BodyTable/BodyTable';
+import ProgressBar from '../ProgressBar/ProgressBar';
+import { initialTableData } from '../../store/initialTableData';
+import { changedCells, updateCell } from '../../utils/table';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 
 function EditingTable() {
-
   const [dataTable, setTableData] = useState(initialTableData);
-  const [editTimeout, setEditTimeout] = useState(null);
+  const [submittedTable, setSubmittedTable] = useState(initialTableData);
   const [count, setCount] = useState(null);
-  const [editedInfo, setEditedInfo] = useState({});
+  const changes = useMemo(() => changedCells(dataTable, submittedTable), [dataTable, submittedTable]);
 
-  function сomparisonValues(object1, object2) {
-    if (object1 === object2) return true;
-
-    const objKeys1 = Object.keys(object1);
-    const objKeys2 = Object.keys(object2);
-
-    if (objKeys1.length !== objKeys2.length) return false;
-
-    for (const key of objKeys1) {
-      if (!objKeys2.includes(key) || !сomparisonValues(object1[key], object2[key])) return false;
-    };
-
-    return true;
-  };
-
-  const editCell = useCallback((id, value, isThead = false) => {
-    let newData;
-
-    if (isThead) {
-      const newThead = dataTable.theadData.map((data) =>
-        data.id === id ? { ...data, value } : data
-      );
-      newData = { ...dataTable, theadData: newThead };
-    } else {
-      const newTbody = dataTable.tbodyData.map((rows) => ({
-        row: rows.row.map((row) => (row.id === id ? { ...row, value } : row)),
-      }));
-      newData = { ...dataTable, tbodyData: newTbody };
-    };
-
-    setTableData(newData);
-    setEditedInfo((prev) => ({ ...prev, [id]: value }));
-
-    if (editTimeout) {
-      clearTimeout(editTimeout);
-    };
-
-    if (!сomparisonValues(newData, initialTableData)) {
-      setCount(null);
-      setEditTimeout(setTimeout(() => setCount(10), 5000));
-    } else {
-      setCount(null);
-    };
-
-
-  }, [dataTable, editTimeout]);
+  const editCell = useCallback((id, value, isHeader = false) => {
+    // Functional updates preserve other cells even when edits arrive in one batch.
+    setCount(null);
+    setTableData((previous) => updateCell(previous, id, value, isHeader));
+  }, []);
 
   useEffect(() => {
-    if (count !== null) {
-      if (count > 0) {
-        const timer = setTimeout(() => setCount(count - 1), 1000);
-        return () => clearTimeout(timer);
-      } else {
-        console.log('Вывод данных:', editedInfo);
-        setCount(null);
-      }
+    setCount(null);
+    if (Object.keys(changes).length === 0) return undefined;
+    const timer = setTimeout(() => setCount(10), 5000);
+    return () => clearTimeout(timer);
+  }, [changes]);
+
+  useEffect(() => {
+    if (count === null) return undefined;
+    if (count > 0) {
+      const timer = setTimeout(() => setCount((previous) => previous === null ? null : previous - 1), 1000);
+      return () => clearTimeout(timer);
     }
-  }, [count, editedInfo]);
+    if (Object.keys(changes).length > 0) {
+      // The assignment has no server: "submission" is the console output.
+      console.log('Вывод данных:', changes);
+      setSubmittedTable(dataTable);
+    }
+    setCount(null);
+    return undefined;
+  }, [count, changes, dataTable]);
 
   return (
     <div className={s.tableContainer}>
-      <table className={s.editingTable}>
+      <div className={s.tableViewport}>
+      <table className={s.editingTable} aria-label="Редактируемый сменный отчёт">
         <HeaderTable theadData={dataTable.theadData} editCell={editCell} />
         <BodyTable tbodyData={dataTable.tbodyData} editCell={editCell} />
       </table>
+      </div>
       <ProgressBar count={count} />
     </div>
-  )
+  );
 }
 
-export default EditingTable
+export default EditingTable;
